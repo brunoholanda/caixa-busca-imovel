@@ -1,5 +1,12 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
-import type { Property } from '../../domain/models/Property'
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import type { DatasetSource, Property } from '../../domain/models/Property'
 import { getCatalogNeighborhoods } from '../../domain/models/NeighborhoodCatalog'
 import {
   createDefaultFilters,
@@ -22,9 +29,13 @@ interface UsePropertySearchResult {
   modalidades: string[]
   tipos: string[]
   loading: boolean
+  refreshing: boolean
   error: string | null
   atualizadoEm?: string
   totalDataset: number
+  dataSource: DatasetSource | null
+  dataSourceLabel: string | null
+  refresh: () => void
 }
 
 export function usePropertySearch(): UsePropertySearchResult {
@@ -33,29 +44,47 @@ export function usePropertySearch(): UsePropertySearchResult {
   const [properties, setProperties] = useState<Property[]>([])
   const [atualizadoEm, setAtualizadoEm] = useState<string | undefined>()
   const [totalDataset, setTotalDataset] = useState(0)
+  const [dataSource, setDataSource] = useState<DatasetSource | null>(null)
+  const [dataSourceLabel, setDataSourceLabel] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [reloadToken, setReloadToken] = useState(0)
+  const forceRefreshRef = useRef(false)
 
   const deferredFilters = useDeferredValue(filters)
 
   useEffect(() => {
     let cancelled = false
+    const shouldForce = forceRefreshRef.current
 
     async function load() {
-      setLoading(true)
+      if (shouldForce) setRefreshing(true)
+      else setLoading(true)
       setError(null)
+
       try {
-        const dataset = await container.loadProperties.execute(filters.estado)
+        const dataset = await container.loadProperties.execute(filters.estado, {
+          forceRefresh: shouldForce,
+        })
         if (cancelled) return
         setProperties(dataset.imoveis)
         setAtualizadoEm(dataset.atualizadoEm)
         setTotalDataset(dataset.total)
+        setDataSource(dataset.source)
+        setDataSourceLabel(dataset.sourceLabel)
       } catch (err) {
         if (cancelled) return
         setProperties([])
+        setDataSource(null)
+        setDataSourceLabel(null)
         setError(err instanceof Error ? err.message : 'Erro ao carregar imóveis')
       } finally {
-        if (!cancelled) setLoading(false)
+        forceRefreshRef.current = false
+        if (!cancelled) {
+          setLoading(false)
+          setRefreshing(false)
+        }
       }
     }
 
@@ -63,7 +92,12 @@ export function usePropertySearch(): UsePropertySearchResult {
     return () => {
       cancelled = true
     }
-  }, [filters.estado])
+  }, [filters.estado, reloadToken])
+
+  const refresh = useCallback(() => {
+    forceRefreshRef.current = true
+    setReloadToken((token) => token + 1)
+  }, [])
 
   const results = useMemo(
     () =>
@@ -126,8 +160,12 @@ export function usePropertySearch(): UsePropertySearchResult {
     modalidades,
     tipos,
     loading,
+    refreshing,
     error,
     atualizadoEm,
     totalDataset,
+    dataSource,
+    dataSourceLabel,
+    refresh,
   }
 }

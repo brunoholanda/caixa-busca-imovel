@@ -2,6 +2,7 @@ import type { Property } from '../../domain/models/Property'
 import {
   buildPhotoGalleryUrls,
   buildPhotoUrl,
+  buildPropertyDetailUrl,
 } from '../../shared/caixaUrls'
 
 interface RawProperty {
@@ -50,7 +51,9 @@ export class PropertyEnrichmentService {
       financiamento: raw.financiamento ?? '',
       descricao,
       modalidade: raw.modalidade ?? '',
-      link: raw.link ?? '',
+      link: raw.link?.includes('detalhe-imovel.asp')
+        ? raw.link
+        : buildPropertyDetailUrl(id),
       tipo: (raw.tipo ?? '').toLowerCase(),
       quartos: parseNumber(descricao.match(/(\d+)\s*qto/i)),
       vagas: parseNumber(descricao.match(/(\d+)\s*vaga/i)),

@@ -16,7 +16,6 @@ import type { SearchFilters } from '../../../domain/models/SearchFilters'
 import {
   buildMatriculaUrl,
   buildPropertyDetailUrl,
-  openCaixaDetail,
   openCaixaProposal,
 } from '../../../shared/caixaUrls'
 import { buildFilterSummary } from '../../../shared/filterSummary'
@@ -226,14 +225,15 @@ export function PropertyModal({
               <MapPin size={16} />
               Ver no mapa
             </a>
-            <button
-              type="button"
-              onClick={() => openCaixaDetail(property.id)}
+            <a
+              href={property.link || detailUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm font-semibold text-ink hover:border-brand/40"
             >
               <ExternalLink size={16} />
               Abrir na Caixa
-            </button>
+            </a>
           </div>
 
           <p className="text-xs text-ink-soft">

@@ -77,5 +77,24 @@ export function openCaixaProposal(propertyId: string): void {
 
 /** Abre o detalhe oficial do imóvel em nova aba. */
 export function openCaixaDetail(propertyId: string): void {
-  window.open(buildPropertyDetailUrl(propertyId), '_blank', 'noopener,noreferrer')
+  const url = buildPropertyDetailUrl(propertyId)
+  // Evitar features "noopener" no 3º argumento — em alguns browsers isso bloqueia a aba.
+  const win = window.open(url, '_blank')
+  if (win) {
+    win.opener = null
+  } else {
+    // Fallback se o popup for bloqueado
+    window.location.assign(url)
+  }
+}
+
+/** Garante link oficial válido no formato esperado pela Caixa. */
+export function resolveCaixaDetailUrl(
+  propertyId: string,
+  linkFromData?: string,
+): string {
+  if (linkFromData?.includes('detalhe-imovel.asp') && linkFromData.includes(propertyId)) {
+    return linkFromData
+  }
+  return buildPropertyDetailUrl(propertyId)
 }

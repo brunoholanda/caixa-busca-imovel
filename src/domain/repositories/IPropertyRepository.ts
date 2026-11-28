@@ -1,5 +1,8 @@
-import type { PropertyDataset } from '../models/Property'
+import type {
+  LoadPropertiesOptions,
+  PropertyDataset,
+} from '../models/Property'
 
 export interface IPropertyRepository {
-  getByUf(uf: string): Promise<PropertyDataset>
+  getByUf(uf: string, options?: LoadPropertiesOptions): Promise<PropertyDataset>
 }

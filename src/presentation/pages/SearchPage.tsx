@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { RefreshCw } from 'lucide-react'
 import { createDefaultFilters } from '../../domain/models/SearchFilters'
-import type { Property } from '../../domain/models/Property'
+import type { DatasetSource, Property } from '../../domain/models/Property'
 import { useFavorites } from '../context/FavoritesContext'
 import { usePropertySearch } from '../hooks/usePropertySearch'
 import { FilterPanel } from '../components/filters/FilterPanel'
@@ -24,6 +25,19 @@ function formatDatasetDate(value: string): string {
   return value
 }
 
+function sourceBadge(source: DatasetSource | null): string {
+  switch (source) {
+    case 'remote':
+      return 'Espelho remoto'
+    case 'cache':
+      return 'Cache do navegador'
+    case 'local':
+      return 'Arquivo local'
+    default:
+      return '—'
+  }
+}
+
 export function SearchPage() {
   const {
     filters,
@@ -35,9 +49,12 @@ export function SearchPage() {
     modalidades,
     tipos,
     loading,
+    refreshing,
     error,
     atualizadoEm,
     totalDataset,
+    dataSource,
+    refresh,
   } = usePropertySearch()
 
   const { favoriteIds, count, isFavorite, toggleFavorite } = useFavorites()
@@ -79,27 +96,47 @@ export function SearchPage() {
                   Resultados
                 </h1>
                 <p className="mt-1 max-w-2xl text-sm text-ink-soft">
-                  Filtros reativos sem recarregar a página. Dados oficiais da
-                  lista de imóveis da Caixa para {filters.estado}
-                  {filters.cidade ? ` · ${filters.cidade}` : ''}.
+                  Filtros reativos sem recarregar a página. Dados da lista
+                  pública da Caixa para {filters.estado}
+                  {filters.cidade ? ` · ${filters.cidade}` : ''}, via espelho
+                  remoto.
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-line bg-white px-4 py-3 text-right shadow-sm">
-                <p className="text-2xl font-bold tabular-nums text-brand">
-                  {loading ? '…' : results.length}
-                </p>
-                <p className="text-xs text-ink-soft">
-                  de {totalDataset} no estado
-                </p>
+              <div className="flex items-end gap-3">
+                <button
+                  type="button"
+                  onClick={refresh}
+                  disabled={loading || refreshing}
+                  className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm font-semibold text-ink transition hover:border-brand/40 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <RefreshCw
+                    size={16}
+                    className={refreshing ? 'animate-spin' : ''}
+                  />
+                  {refreshing ? 'Atualizando…' : 'Atualizar dados'}
+                </button>
+
+                <div className="rounded-2xl border border-line bg-white px-4 py-3 text-right shadow-sm">
+                  <p className="text-2xl font-bold tabular-nums text-brand">
+                    {loading ? '…' : results.length}
+                  </p>
+                  <p className="text-xs text-ink-soft">
+                    de {totalDataset} no estado
+                  </p>
+                </div>
               </div>
             </div>
 
-            {atualizadoEm && (
-              <p className="mt-3 text-xs text-ink-soft">
-                Base atualizada em {formatDatasetDate(atualizadoEm)}
-              </p>
-            )}
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
+              <span className="rounded-full bg-brand-soft px-2.5 py-1 font-medium text-brand-deep">
+                {sourceBadge(dataSource)}
+              </span>
+              {atualizadoEm && (
+                <span>Base atualizada em {formatDatasetDate(atualizadoEm)}</span>
+              )}
+              <span>Cache do navegador: até 1h · use Atualizar para forçar</span>
+            </div>
 
             {error && (
               <div className="mt-4 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-accent">

@@ -9,11 +9,11 @@ O portal oficial (`venda-imoveis.caixa.gov.br`) força um fluxo em etapas com re
 ## Funcionalidades
 
 - Filtros alinhados ao portal: modalidade, estado, cidade, bairros, financiamento, tipo, quartos, vagas, área e faixa de valor
-- Cards com preço, desconto, tipologias e localização
-- Modal de detalhes com link oficial da Caixa e mapa
+- Cards com preço, desconto, tipologias, fotos e localização
+- Modal de detalhes com matrícula, proposta e mapa
 - Favoritos persistidos no navegador
-- Ordenação por preço, desconto e área
-- Dados de `PB` embutidos; demais UFs via espelho público do dataset Caixa
+- **Carga automática pelo espelho remoto** (não precisa atualizar JSON no projeto)
+- Botão **Atualizar dados** para forçar nova busca no espelho
 
 ## Arquitetura (SOLID)
 
@@ -21,16 +21,10 @@ O portal oficial (`venda-imoveis.caixa.gov.br`) força um fluxo em etapas com re
 src/
   domain/           # entidades e contratos
   application/      # regras de filtro/enriquecimento e use cases
-  infrastructure/   # HTTP + localStorage
+  infrastructure/   # HTTP + localStorage/sessionStorage
   presentation/     # React (UI, hooks, context)
   shared/           # DI container e formatadores
 ```
-
-- **S**ingle Responsibility: filtro, favoritos e repositório separados
-- **O**pen/Closed: novos filtros entram no `PropertyFilterService`
-- **L**iskov: `HttpPropertyRepository` implementa `IPropertyRepository`
-- **I**nterface Segregation: contratos enxutos (`IFavoriteStore`, `IPropertyRepository`)
-- **D**ependency Inversion: UI depende de use cases/container, não de detalhes de storage/HTTP
 
 ## Como rodar
 
@@ -48,7 +42,13 @@ npm run preview
 
 ## Fonte dos dados
 
-1. Preferência local: `public/data/{UF}.json` (já incluso: `PB.json`)
-2. Fallback remoto: dataset público derivado das listas oficiais da Caixa
+Ordem de carga:
 
-Os campos `quartos`, `vagas` e `área útil` são extraídos da descrição textual quando disponíveis.
+1. **Espelho remoto** (prioridade): dataset público derivado das listas oficiais da Caixa  
+   `https://raw.githubusercontent.com/Zalkya/caixa-imoveis/master/data/{UF}/imoveis.json`
+2. **Cache do navegador** (`sessionStorage`, TTL 1h) para não baixar de novo a cada reload
+3. **Arquivo local** opcional: `public/data/{UF}.json` (só se a rede falhar)
+
+O portal da Caixa bloqueia scraping direto (CAPTCHA). Por isso usamos o espelho público atualizado periodicamente.
+
+Fotos, matrícula e proposta apontam para URLs oficiais da Caixa.

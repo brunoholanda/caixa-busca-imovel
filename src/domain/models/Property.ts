@@ -26,9 +26,17 @@ export interface Property {
   geo: PropertyGeo | null
 }
 
+export type DatasetSource = 'remote' | 'cache' | 'local'
+
 export interface PropertyDataset {
   uf: string
   atualizadoEm?: string
   total: number
   imoveis: Property[]
+  source: DatasetSource
+  sourceLabel: string
+}
+
+export interface LoadPropertiesOptions {
+  forceRefresh?: boolean
 }
